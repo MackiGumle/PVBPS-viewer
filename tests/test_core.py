@@ -93,8 +93,7 @@ class CoreTests(unittest.TestCase):
         from snowglobe.swarm import on_screen, typical_house
         selftest(self.dir, epochs=5)
         layout, live = mftview.open_current(self.dir)
-        files = int(((layout.flags & mftview.FLAG_IN_LAYOUT) != 0).sum()
-                    - ((layout.flags & mftview.FLAG_IN_LAYOUT & mftview.FLAG_DIR) != 0).sum())
+        files = 12  # the selftest tree: fK_0..fK_3 in d0..d2 (see MFT src/observe/live/selftest.rs)
         self.assertAlmostEqual(typical_house(layout), 1000.0 / files ** 0.5)
         self.assertEqual(on_screen(2.0, 10.0, 1.0, (18.0, 90.0)), 20.0)   # in range: proportional
         self.assertEqual(on_screen(2.0, 0.5, 1.0, (18.0, 90.0)), 18.0)    # huge disk: minimum
