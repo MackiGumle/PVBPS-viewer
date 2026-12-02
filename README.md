@@ -1,8 +1,8 @@
 # Snow Globe
 
 A Christmas viewer for `mft-tree` live runs. Your disk becomes a snowy town at night:
-- **Houses:** every file is a house. Its area comes from the treemap, and its colour from its
-  district, i.e. the directory it belongs to.
+- **Houses:** every file is a house. Its area grows with the file's size (√size by default,
+  `mft-tree --weight`), and its colour comes from its district, i.e. the directory it belongs to.
 - **Lights:** the swarm's individuals are Christmas lights flying from file to file, with
   fading garlands behind them. The current best individual wears a gold star.
 - **Lit windows:** every house the swarm visits lights up, warmer with every visit.
