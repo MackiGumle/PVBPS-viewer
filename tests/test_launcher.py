@@ -38,29 +38,31 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(flag(args, "--console-log"), r"C:\Users\u\AppData\Local\SnowGlobe\last-run.log")
         self.assertNotIn("--write", args)
         self.assertNotIn("--rescan", args)
+        self.assertNotIn("--encrypt", args)
 
     def test_options_map_to_flags(self):
-        cfg = RunConfig(volume="T:", algo="firefly", pop=50, epochs=600, pace_ms=40, rescan=True, footprints=True)
-        args = build_args(cfg, self.paths, stamp="20261202-1200")
+        cfg = RunConfig(volume="T:", algo="firefly", pop=50, epochs=600, pace_ms=40, rescan=True)
+        args = build_args(cfg, self.paths)
         self.assertEqual(flag(args, "--algo"), "firefly")
         self.assertEqual(flag(args, "--pop"), "50")
         self.assertEqual(flag(args, "--epochs"), "600")
         self.assertEqual(flag(args, "--pace"), "40")
         self.assertEqual(flag(args, "--cache"), r"C:\Users\u\AppData\Local\SnowGlobe\cache\T.cache")
         self.assertIn("--rescan", args)
-        self.assertIn("--write", args)
-        self.assertEqual(flag(args, "--log"), r"C:\Users\u\AppData\Local\SnowGlobe\footprints\run-20261202-1200.jsonl")
+
+    def test_encrypt_flag_is_passed_only_when_on(self):
+        self.assertNotIn("--encrypt", build_args(RunConfig(), self.paths))
+        self.assertIn("--encrypt", build_args(RunConfig(encrypt=True), self.paths))
 
     def test_admin_only_when_needed(self):
         self.assertFalse(needs_admin(RunConfig(), cache_exists=True))
         self.assertTrue(needs_admin(RunConfig(), cache_exists=False))
         self.assertTrue(needs_admin(RunConfig(rescan=True), cache_exists=True))
-        self.assertTrue(needs_admin(RunConfig(footprints=True), cache_exists=True))
 
     @unittest.skipUnless(os.path.isfile(EXE), "needs a built mft-tree.exe")
     def test_command_line_is_accepted_by_mft_tree(self):
         # `--help` after the arguments makes clap validate the flags without running anything.
-        cfg = RunConfig(volume="T:", rescan=True, footprints=True)
+        cfg = RunConfig(volume="T:", rescan=True, encrypt=True)
         out = subprocess.run([EXE, *build_args(cfg, self.paths), "--help"], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
 
@@ -70,7 +72,7 @@ class StartMenu(unittest.TestCase):
         from snowglobe.start import Menu
         cfg = Menu(["C:", "D:"], ["firefly", "soma"]).config()
         self.assertEqual((cfg.volume, cfg.algo), ("C:", "soma"))
-        self.assertFalse(cfg.footprints or cfg.rescan)
+        self.assertFalse(cfg.encrypt or cfg.rescan)
 
     def test_rows_cycle_and_map_to_the_config(self):
         from snowglobe.start import Menu
@@ -78,9 +80,9 @@ class StartMenu(unittest.TestCase):
         self.assertEqual(m.config().volume, "D:")      # no C: -> first NTFS drive
         m.rows[0].step(1)
         m.rows[4].step(1)                              # speed: normal -> fast
-        m.rows[6].step(-1)                             # footprints wraps to on
+        m.rows[6].step(1)                              # encrypt files: off -> on
         cfg = m.config()
-        self.assertEqual((cfg.volume, cfg.pace_ms, cfg.footprints), ("T:", 40, True))
+        self.assertEqual((cfg.volume, cfg.pace_ms, cfg.encrypt), ("T:", 40, True))
 
 
 class Discovery(unittest.TestCase):

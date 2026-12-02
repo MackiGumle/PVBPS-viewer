@@ -37,8 +37,8 @@ game starts `mft-tree` itself.
 .\.venv\Scripts\python -m snowglobe --mft D:\x\mft-tree.exe
 ```
 
-- **When Windows asks for admin (UAC):** only for the first scan of a disk, "Rescan the disk",
-  or Footprints (`--write`). The scan is cached in `%LOCALAPPDATA%\SnowGlobe\cache\`, so later
+- **When Windows asks for admin (UAC):** only for the first scan of a disk or "Rescan the disk".
+  The scan is cached in `%LOCALAPPDATA%\SnowGlobe\cache\`, so later
   runs start as a normal process and don't ask.
 - **What the game passes to the run:** `--parent-pid`, so the run ends by itself (cleanly)
   when the game closes, and `--console-log %LOCALAPPDATA%\SnowGlobe\last-run.log`. If the run
@@ -68,8 +68,7 @@ itself.
 finishes in about a second, and the viewer then plays back the epochs it kept.
 
 **No admin needed after the first scan:** an elevated `mft-tree scan C: --cache c.cache` once.
-After that, `mft-tree run C: --cache c.cache --live …` runs as a normal user, as long as you
-don't use `--write`.
+After that, `mft-tree run C: --cache c.cache --live …` runs as a normal user.
 
 ### Controls
 
