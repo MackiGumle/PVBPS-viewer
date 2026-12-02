@@ -9,6 +9,7 @@ import arcade
 import pyglet
 from PIL import Image
 
+from .city import LampsLayer, MarkingsLayer, SignsLayer, SmokeLayer, TracksLayer, TrafficLayer, TreeLayer
 from .effects import BannerLayer, SkyLayer, SnowLayer
 from .hud import HudLayer
 from .launcher import Launcher
@@ -18,7 +19,7 @@ from .picking import Picker
 from .session import LaunchSession
 from .source import RunSource
 from .swarm import SwarmLayer
-from .town import TownLayer
+from .town import CityLayer, TownLayer
 from .visits import VisitsLayer
 
 ZOOM_STEP = 1.15
@@ -39,15 +40,24 @@ class SnowGlobeWindow(arcade.Window):
         self.ui_cam = arcade.Camera2D()
         self.picker: Picker | None = None
 
-        self.town = TownLayer(self.ctx, self.scene)
-        self.swarm = SwarmLayer(self.ctx, self.scene)
+        city = CityLayer()        # the street map; must come before every layer that reads it
+        self.town = TownLayer(self.ctx, self.scene, city)
+        self.swarm = SwarmLayer(self.ctx, self.scene, city)
         # Drawing order; every phase walks the same list.
         self.layers: list[Layer] = [
             SkyLayer(self.scene),
+            city,
             self.town,
+            MarkingsLayer(self.ctx, self.scene, city),
+            TracksLayer(self.ctx, self.scene, city, self.swarm),
             VisitsLayer(self.town),
+            LampsLayer(self.ctx, self.scene, city),
+            TrafficLayer(self.ctx, self.scene, city, self.swarm),
+            SmokeLayer(self.ctx, self.scene, city),
+            TreeLayer(self.scene, city),
             self.swarm,
             SnowLayer(self.scene),
+            SignsLayer(self.scene, city),
             HudLayer(self.scene, self.source),
             BannerLayer(self.scene, self.source),
         ]
@@ -101,6 +111,7 @@ class SnowGlobeWindow(arcade.Window):
     def on_update(self, dt: float) -> None:
         self.scene.time += dt
         self.scene.zoom = self.world_cam.zoom
+        self.scene.center = tuple(self.world_cam.position)
         new_run, epochs = self.source.poll(dt)
         if new_run:
             run = self.source.run
@@ -118,6 +129,8 @@ class SnowGlobeWindow(arcade.Window):
 
     def on_draw(self) -> None:
         self.clear()
+        self.scene.zoom = self.world_cam.zoom
+        self.scene.center = tuple(self.world_cam.position)
         self.ui_cam.use()
         for layer in self.layers:
             layer.draw_background()

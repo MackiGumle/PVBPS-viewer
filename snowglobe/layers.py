@@ -15,6 +15,7 @@ class View:
     """Shared, read-only-ish view state the window updates and layers read."""
 
     zoom: float = 1.0               # screen pixels per world unit
+    center: tuple[float, float] = (WORLD / 2, WORLD / 2)  # world point at the window centre
     width: int = 1280               # window size in pixels
     height: int = 800
     mouse: tuple[float, float] = (0.0, 0.0)  # screen coordinates

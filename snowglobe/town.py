@@ -1,5 +1,8 @@
 """The town: every tile of the layout drawn in one instanced call; the per-tile data goes from the
-layout's numpy columns straight into GPU buffers (no Python loop over tiles)."""
+layout's numpy columns straight into GPU buffers (no Python loop over tiles).
+
+Files are houses; folders are the road surface under them. Every tile is drawn shrunk inside
+its parent (`roads.inset_rects`), so the folder shows through the gaps as streets."""
 
 from __future__ import annotations
 
@@ -13,27 +16,27 @@ import mftview
 
 from .layers import WORLD, Layer, View
 from .palette import colors
+from .roads import NARROWING, City
 from .source import Run
 
 SHADERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
-OUTLINE_MAX_DEPTH = 3  # districts drawn with outlines: depth 1..3
 
 
-def _read(name: str) -> str:
+def read_shader(name: str) -> str:
     with open(os.path.join(SHADERS, name), encoding="utf-8") as f:
         return f.read()
 
 
 class TownLayer(Layer):
-    def __init__(self, ctx: arcade.ArcadeContext, view: View):
+    def __init__(self, ctx: arcade.ArcadeContext, view: View, city: "CityLayer"):
         self.ctx = ctx
         self.view = view
-        self.program = ctx.program(vertex_shader=_read("town.vert"), fragment_shader=_read("town.frag"))
+        self.city = city
+        self.program = ctx.program(vertex_shader=read_shader("town.vert"), fragment_shader=read_shader("town.frag"))
         self.program["world"] = WORLD
         quad = np.array([0, 0, 1, 0, 0, 1, 1, 1], dtype=np.float32)
         self.quad = ctx.buffer(data=quad)
         self.town = None       # (geometry, count) for all tiles
-        self.outlines = None   # (geometry, count) for shallow directories
         self.visits_buf = None
         self.instance_of = None  # record -> instance index, -1 if not drawn
 
@@ -65,17 +68,17 @@ class TownLayer(Layer):
         self.instance_of = np.full(n, -1, dtype=np.int64)
         self.instance_of[records] = np.arange(records.size)
 
-        rect = np.stack([np.asarray(lay.x), np.asarray(lay.y), w, h], axis=1).astype(np.float32)
+        r = self.city.model.drawn   # world units -> the shader's layout units
+        rect = (np.stack([r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0], axis=1) / WORLD).astype(np.float32)
         info = np.stack([depth.astype(np.float32), is_dir.astype(np.float32)], axis=1)
         rgb = colors(lay)
 
         self.visits_buf = self.ctx.buffer(reserve=4 * max(records.size, 1))
         self.visits_buf.write(np.zeros(max(records.size, 1), dtype=np.float32).tobytes())
         self.town = self._geometry(records, rect, rgb, info, self.visits_buf)
-
-        shallow = records[is_dir[records] & (depth[records] >= 1) & (depth[records] <= OUTLINE_MAX_DEPTH)]
-        dummy = self.ctx.buffer(data=np.zeros(max(shallow.size, 1), dtype=np.float32).tobytes())
-        self.outlines = self._geometry(shallow, rect, rgb, info, dummy)
+        self.program["base"] = float(self.city.model.base - 1)
+        self.program["m1"] = float(self.city.model.m1)
+        self.program["narrowing"] = NARROWING
 
     def set_visits(self, records: np.ndarray, counts: np.ndarray) -> None:
         """Updates the window light of changed records (a handful per frame)."""
@@ -90,7 +93,17 @@ class TownLayer(Layer):
             return
         self.program["time"] = self.view.time
         self.ctx.enable(self.ctx.BLEND)
-        for (geo, count), mode in ((self.town, 0), (self.outlines, 1)):
-            if count:
-                self.program["mode"] = mode
-                geo.render(self.program, instances=count)
+        geo, count = self.town
+        if count:
+            geo.render(self.program, instances=count)
+
+
+class CityLayer(Layer):
+    """Builds the street map (`roads.City`) for every run; the city layers read `model`.
+    Must come before them in the layer list (on_run walks the list in order)."""
+
+    def __init__(self):
+        self.model: City | None = None
+
+    def on_run(self, run: Run) -> None:
+        self.model = City.build(run.layout)

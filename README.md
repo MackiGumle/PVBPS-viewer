@@ -3,9 +3,16 @@
 A Christmas viewer for `mft-tree` live runs. Your disk becomes a snowy town at night:
 - **Houses:** every file is a house. Its area grows with the file's size (√size by default,
   `mft-tree --weight`), and its colour comes from its district, i.e. the directory it belongs to.
-- **Lights:** the swarm's individuals are Christmas lights flying from file to file, with
-  fading garlands behind them. The current best individual wears a gold star.
-- **Lit windows:** every house the swarm visits lights up, warmer with every visit.
+- **Streets:** folders are the street map. Avenues run between the districts, streets between
+  their subfolders, alleys between houses. Street lamps, centre lines, traffic and street
+  signs with the folder names appear as you zoom in, and a Christmas tree stands on the town
+  square.
+- **Lights:** the swarm's individuals are Christmas lights driving along the streets from
+  file to file, with fading garlands along their routes. Every route leaves tyre tracks in
+  the snow, so the streets the swarm searched most get worn in. The current best individual
+  wears a gold star.
+- **Lit windows and chimneys:** every house the swarm visits lights up, warmer with every
+  visit, and smoke rises from its chimney for a few seconds.
 - **Weather and messages:** snow falls while the run is on. A stalled run brings a blizzard,
   and a finished run ends with *Merry Christmas!* and the swarm's gift, the best file it found.
 
@@ -106,10 +113,19 @@ snowglobe/
                releases them at --speed (playback queue), tracks waiting/running/stalled/finished
   layers.py    Layer protocol (on_run, update, draw_background, draw_world, draw_screen) + View
   app.py       window, cameras, input; walks an ordered list of layers in every phase
-  town.py      all houses in ONE instanced draw call (numpy columns -> GPU buffers)
-  shaders/     town.vert/.frag: cushion shading, snow caps, district outlines, lit windows
+  roads.py     the street map, no drawing: inset rectangles (roads = gaps between siblings,
+               narrower with depth, counted from the district depth), road centre lines,
+               the town square, and Router (routes out of a house, up the folder tree's
+               streets, across, and down to the target)
+  town.py      all houses and road surfaces in ONE instanced draw call (numpy columns ->
+               GPU buffers); CityLayer builds the street map per run
+  shaders/     town.*: cushion shading, snow caps, lit windows, snowy roads;
+               segments.*: instanced line segments (centre lines, tracks, garlands)
+  segments.py  SegmentBatch: fixed or ring-buffer segment sets, one draw call each
+  city.py      one layer each: markings, tracks, lamps, traffic, smoke, tree, street signs
+  glow.py      shared textures, star shape, the "typical houses" size rule
   palette.py   Christmas palette; districts = first depth with >= 4 sizeable directories
-  swarm.py     lights (additive glow over a dark halo), eased flight, garland trails, gold star.
+  swarm.py     lights (additive glow over a dark halo) driving their routes, garlands, gold star.
                Sizes are in "typical houses" of the loaded disk (WORLD / sqrt(files)), so they
                zoom with the town; clamped to a pixel range (lights 18-90 px, trails 1-6 px)
   visits.py    visit counts -> window lights
@@ -121,7 +137,7 @@ snowglobe/
 **Adding an effect:** write a `Layer` subclass and add it to the list in `app.py`. Nothing else
 changes.
 
-On a full system drive (1.38 M files, 92 MB layout) it renders at about 110 FPS. Sub-pixel
+On a full system drive (1.38 M files, 92 MB layout) it renders at about 100 FPS with the whole city (measured offscreen). Sub-pixel
 houses produce no fragments, so no culling code is needed.
 
 ## Build the release
@@ -156,6 +172,8 @@ Window-free tests:
 - the run source: state machine, playback rate, run switching, the backlog cap, out-of-range
   records;
 - picking, the palette and visit counting;
+- the street map: houses inside their folders with room for roads, road segments, routes
+  that only run along streets, lights that finish their route;
 - the launcher: command lines accepted by `mft-tree`, when admin is needed, tool discovery,
   drives, a failing run's exit code and log, stale-session cleanup;
 - the start menu's config mapping. They use files from
