@@ -64,13 +64,13 @@ class Menu:
             Choice("Epochs", [100, 300, 600, 1000], 1),
             Choice("Speed", SPEEDS, 1, lambda v: v[0]),
             Choice("Rescan the disk", [False, True], 0, _yes_no("yes", "no")),
-            Choice("Footprints", [False, True], 0, _yes_no("on: write into visited files", "off")),
+            Choice("Encrypt files", [False, True], 0, _yes_no("on: encrypt visited files", "off")),
         ]
 
     def config(self) -> RunConfig:
-        vol, algo, pop, epochs, speed, rescan, footprints = (r.value for r in self.rows)
+        vol, algo, pop, epochs, speed, rescan, encrypt = (r.value for r in self.rows)
         return RunConfig(volume=vol, algo=algo, pop=pop, epochs=epochs, pace_ms=speed[1],
-                         rescan=rescan, footprints=footprints)
+                         rescan=rescan, encrypt=encrypt)
 
 
 def admin_note(launcher: Launcher, cfg: RunConfig) -> tuple[str, bool]:
@@ -78,8 +78,7 @@ def admin_note(launcher: Launcher, cfg: RunConfig) -> tuple[str, bool]:
     if not launcher.needs_admin(cfg):
         t = os.path.getmtime(launcher.paths().cache(cfg.volume))
         return f"No administrator rights needed: reusing the scan of {cfg.volume} from {time.strftime('%d %b %H:%M', time.localtime(t))}.", False
-    why = ("footprints write into your files" if cfg.footprints
-           else "a fresh scan reads the disk directly" if cfg.rescan
+    why = ("a fresh scan reads the disk directly" if cfg.rescan
            else f"the first scan of {cfg.volume} reads the disk directly")
     return f"Windows will ask for administrator rights: {why}.", True
 
@@ -169,9 +168,9 @@ class StartLayer(Layer):
         cfg = self.menu.config()
         note, admin = admin_note(self.launcher, cfg) if self.launcher.tool else ("", False)
         info = [note]
-        if cfg.footprints:
-            info.append("Footprints add a small hidden stream (:swarm) to every visited file. "
-                        "Your files' contents and dates stay the same; see the README to remove them.")
+        if cfg.encrypt:
+            info.append("Encryption overwrites every visited file with encrypted contents at the end of the run. "
+                        "The key is kept in the file's hidden :swarm stream.")
         info += self.errors
         self._set(self.info, "\n".join(info), RED if self.errors else (GOLD if admin else ICE))
 
@@ -193,7 +192,7 @@ class StartLayer(Layer):
             sel = i == self.selected
             if sel:
                 arcade.draw_lrbt_rectangle_filled(left - 12, right + 12, y - ROW_H / 2, y + ROW_H / 2, (40, 58, 110, 255))
-            warn = row.label == "Footprints" and row.value
+            warn = row.label == "Encrypt files" and row.value
             self._set(label, row.label, GOLD if sel else ICE)
             self._set(value, f"‹  {row.show(row.value)}  ›", RED if warn else (GOLD if sel else ICE))
             label.position = (left, y)

@@ -31,26 +31,13 @@ Messages from Windows you may see
 * "Do you want to allow this app to make changes to your device?" (UAC) when you press Start.
   The scanner reads the disk's file table (the MFT) directly, which needs administrator
   rights. It only READS the disk. The game asks only when needed: the first scan of a disk,
-  "Rescan the disk", or Footprints. Later runs reuse the saved scan and don't ask.
+  "Rescan the disk". Later runs reuse the saved scan and don't ask.
   Saying "No" is fine: nothing happens, and the game tells you why.
-
-Footprints (off by default)
----------------------------
-With Footprints on, every file a light visits gets one short line appended to a hidden
-"alternate data stream" named :swarm (a hash of the file's name and size). The file's
-contents and dates do not change. To remove the footprints of a run again, open a terminal
-in this folder and run:
-
-    mft-tree.exe clean --log "%LOCALAPPDATA%\SnowGlobe\footprints\run-<date>.jsonl" --write
-
-Antivirus or "Controlled folder access" may block writing into protected folders
-(Documents, Desktop, ...); those files are then simply skipped.
 
 Where the game keeps things
 ---------------------------
   %LOCALAPPDATA%\SnowGlobe\cache\         saved disk scans (one file per disk; delete freely)
   %LOCALAPPDATA%\SnowGlobe\last-run.log   output of the last scanner run (for problems)
-  %LOCALAPPDATA%\SnowGlobe\footprints\    logs of runs with Footprints on (needed to clean up)
   %TEMP%\SnowGlobe\                       live data while the game runs (removed automatically)
 
 Uninstall: delete the two .exe files and %LOCALAPPDATA%\SnowGlobe.

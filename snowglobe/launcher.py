@@ -2,7 +2,7 @@
 
 The run is started without a window and publishes to a fresh live directory, which
 `RunSource` follows as usual. Administrator rights (a UAC prompt) are asked for only when the
-run needs them: the first scan of a volume, a refresh, or footprints (`--write`). Otherwise the
+run needs them: the first scan of a volume or a refresh. Otherwise the
 cached tree is used and the run starts as a normal process.
 
 The game can't kill an elevated run, so every run gets `--parent-pid`: it ends by itself, cleanly,
@@ -18,7 +18,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from ctypes import wintypes
 from dataclasses import dataclass, field
 
@@ -79,7 +78,7 @@ class RunConfig:
     epochs: int = 300
     pace_ms: int = 100
     rescan: bool = False
-    footprints: bool = False   # --write: hidden ADS lines in visited files
+    encrypt: bool = False      # --encrypt: encrypt visited files at the end of the run
 
 
 @dataclass
@@ -98,15 +97,12 @@ class Paths:
     def console_log(self) -> str:
         return os.path.join(self.data, "last-run.log")
 
-    def footprint_log(self, stamp: str) -> str:
-        return os.path.join(self.data, "footprints", f"run-{stamp}.jsonl")
-
 
 def needs_admin(cfg: RunConfig, cache_exists: bool) -> bool:
-    return cfg.footprints or cfg.rescan or not cache_exists
+    return cfg.rescan or not cache_exists
 
 
-def build_args(cfg: RunConfig, paths: Paths, stamp: str = "") -> list[str]:
+def build_args(cfg: RunConfig, paths: Paths) -> list[str]:
     """The mft-tree command line (without the program) for one launch."""
     args = [
         "run", cfg.volume,
@@ -121,9 +117,8 @@ def build_args(cfg: RunConfig, paths: Paths, stamp: str = "") -> list[str]:
     ]
     if cfg.rescan:
         args.append("--rescan")
-    if cfg.footprints:
-        # The log is what `mft-tree clean` needs to remove the footprints again.
-        args += ["--write", "--log", paths.footprint_log(stamp or time.strftime("%Y%m%d-%H%M%S"))]
+    if cfg.encrypt:
+        args.append("--encrypt")
     return args
 
 
@@ -254,8 +249,7 @@ class Launcher:
         shutil.rmtree(live, ignore_errors=True)  # a reused pid may have left an old run here
         os.makedirs(live, exist_ok=True)
         paths = self.paths(live)
-        for d in (os.path.dirname(paths.cache(cfg.volume)), os.path.dirname(paths.footprint_log("x"))):
-            os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.dirname(paths.cache(cfg.volume)), exist_ok=True)
         self.elevated = self.needs_admin(cfg)
         self.child = start(self.tool, build_args(cfg, paths), self.elevated)
         return live
