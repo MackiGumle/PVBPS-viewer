@@ -36,7 +36,7 @@ def glow_texture(size: int = 64) -> arcade.Texture:
 
 
 def soft_disc(rgb: tuple[int, int, int], opacity: float, power: float, name: str, size: int = 64) -> arcade.Texture:
-    """A disc fading to transparent at its rim (normal blending): shadows, smoke."""
+    """A disc fading to transparent at its rim (normal blending): shadows."""
     a = np.clip(1.0 - _disc(size), 0.0, 1.0) ** power * opacity
     rgba = np.zeros((size, size, 4), dtype=np.uint8)
     rgba[..., :3] = rgb

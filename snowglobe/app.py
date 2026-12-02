@@ -9,7 +9,7 @@ import arcade
 import pyglet
 from PIL import Image
 
-from .city import LampsLayer, MarkingsLayer, SignsLayer, SmokeLayer, TracksLayer, TrafficLayer, TreeLayer
+from .city import LampsLayer, MarkingsLayer, SignsLayer, TracksLayer, TrafficLayer, TreeLayer
 from .effects import BannerLayer, SkyLayer, SnowLayer
 from .hud import HudLayer
 from .launcher import Launcher
@@ -53,7 +53,6 @@ class SnowGlobeWindow(arcade.Window):
             VisitsLayer(self.town),
             LampsLayer(self.ctx, self.scene, city),
             TrafficLayer(self.ctx, self.scene, city, self.swarm),
-            SmokeLayer(self.ctx, self.scene, city),
             TreeLayer(self.scene, city),
             self.swarm,
             SnowLayer(self.scene),

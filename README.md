@@ -11,8 +11,7 @@ A Christmas viewer for `mft-tree` live runs. Your disk becomes a snowy town at n
   file to file, with fading garlands along their routes. Every route leaves tyre tracks in
   the snow, so the streets the swarm searched most get worn in. The current best individual
   wears a gold star.
-- **Lit windows and chimneys:** every house the swarm visits lights up, warmer with every
-  visit, and smoke rises from its chimney for a few seconds.
+- **Lit windows:** every house the swarm visits lights up, warmer with every visit.
 - **Weather and messages:** snow falls while the run is on. A stalled run brings a blizzard,
   and a finished run ends with *Merry Christmas!* and the swarm's gift, the best file it found.
 
@@ -122,7 +121,7 @@ snowglobe/
   shaders/     town.*: cushion shading, snow caps, lit windows, snowy roads;
                segments.*: instanced line segments (centre lines, tracks, garlands)
   segments.py  SegmentBatch: fixed or ring-buffer segment sets, one draw call each
-  city.py      one layer each: markings, tracks, lamps, traffic, smoke, tree, street signs
+  city.py      one layer each: markings, tracks, lamps, traffic, tree, street signs
   glow.py      shared textures, star shape, the "typical houses" size rule
   palette.py   Christmas palette; districts = first depth with >= 4 sizeable directories
   swarm.py     lights (additive glow over a dark halo) driving their routes, garlands, gold star.

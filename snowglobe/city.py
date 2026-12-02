@@ -1,5 +1,5 @@
 """City life on the streets of `roads.City`: road markings, tyre tracks of the lights' routes,
-street lamps, traffic, chimney smoke, the Christmas tree on the town square and street signs.
+street lamps, traffic, the Christmas tree on the town square and street signs.
 
 Every class is an independent Layer; app.py decides which ones are in the town. Detail appears
 with zoom, like the houses' windows: everything here fades in once it's a few pixels big."""
@@ -13,7 +13,7 @@ import numpy as np
 
 import mftview
 
-from .glow import glow_texture, on_screen, soft_disc, star_points
+from .glow import glow_texture, on_screen, star_points
 from .layers import Layer, View
 from .palette import BULBS, STAR_GOLD
 from .roads import Rects, half_width
@@ -225,103 +225,6 @@ class TrafficLayer(Layer):
         for sprites in (self.back, self.front):
             sprites.alpha_normalized = a
             sprites.draw(blend_function=self.ctx.BLEND_ADDITIVE)
-
-
-# ---- chimney smoke ------------------------------------------------------------------------
-class SmokeLayer(Layer):
-    """Smoke from the chimneys of houses the swarm visited recently; it thins out as the visit
-    gets older. Only houses big enough on screen to show it emit."""
-
-    POOL = 500
-    RECENT = 8.0         # seconds a visited house keeps smoking
-    RATE = 2.0           # puffs per second, fresh visit
-    LIFE = 2.6           # seconds per puff
-    MIN_PX = 12.0        # houses smaller than this on screen don't smoke
-
-    def __init__(self, ctx, view: View, city, seed: int = 5):
-        self.ctx, self.view, self.city = ctx, view, city
-        self.rng = np.random.default_rng(seed)
-        self.texture = soft_disc((205, 212, 228), 0.7, 1.2, "smoke")
-        self.sprites = arcade.SpriteList()
-        for _ in range(self.POOL):
-            sp = arcade.Sprite(self.texture)
-            sp.alpha = 0
-            self.sprites.append(sp)
-        self.recent: dict[int, float] = {}   # house -> time of its latest visit
-        self.emit: dict[int, float] = {}     # house -> fractional puffs owed
-        self.age = np.full(self.POOL, np.inf)
-        self.x = np.zeros(self.POOL)
-        self.y = np.zeros(self.POOL)
-        self.size = np.zeros(self.POOL)      # world units at birth
-        self.rise = np.zeros(self.POOL)      # world units per second
-        self.n = 0
-
-    def on_run(self, run: Run) -> None:
-        self.recent.clear()
-        self.emit.clear()
-        self.age[:] = np.inf
-        self.n = int(run.layout.n)
-
-    def update(self, dt: float, state: State, epochs: list) -> None:
-        model = self.city.model
-        if model is None:
-            return
-        t = self.view.time
-        for e in epochs:
-            for f in e.file.tolist():
-                if f != mftview.NONE and f < self.n:
-                    self.recent[f] = t
-        if len(self.recent) > 300:   # keep the newest
-            for f, _ in sorted(self.recent.items(), key=lambda kv: kv[1])[:len(self.recent) - 300]:
-                del self.recent[f]
-                self.emit.pop(f, None)
-
-        r, z = model.drawn, max(self.view.zoom, 1e-9)
-        for f, seen in list(self.recent.items()):
-            age = t - seen
-            if age > self.RECENT:
-                del self.recent[f]
-                self.emit.pop(f, None)
-                continue
-            w, h = r.x1[f] - r.x0[f], r.y1[f] - r.y0[f]
-            if min(w, h) * z < self.MIN_PX:
-                continue
-            owed = self.emit.get(f, self.rng.random()) + self.RATE * (1 - age / self.RECENT) * dt
-            while owed >= 1.0:
-                owed -= 1.0
-                self._puff(r.x0[f] + 0.72 * w, r.y1[f], min(w, h))
-            self.emit[f] = owed
-
-        self.age += dt
-        live = self.age < self.LIFE
-        self.y[live] += self.rise[live] * dt
-        self.x[live] += 0.15 * self.rise[live] * dt * np.sin(t * 0.7 + self.y[live] * 0.05)
-        k = np.clip(self.age / self.LIFE, 0, 1)
-        scale = self.size * (1 + 1.8 * k) / self.texture.width
-        alpha = np.where(live, 255 * (1 - k) * np.minimum(self.age / 0.3, 1), 0).astype(int)
-        for i in np.flatnonzero(live | (alpha > 0)).tolist():
-            sp = self.sprites[i]
-            sp.position = (float(self.x[i]), float(self.y[i]))
-            sp.scale = float(scale[i])
-            sp.alpha = int(alpha[i])
-        for i in np.flatnonzero(~live).tolist():
-            if self.sprites[i].alpha:
-                self.sprites[i].alpha = 0
-
-    def _puff(self, x: float, y: float, side: float) -> None:
-        free = np.flatnonzero(self.age >= self.LIFE)
-        if not free.size:
-            return
-        i = int(free[0])
-        self.age[i] = 0.0
-        self.x[i] = x + self.rng.normal(0, 0.03 * side)
-        self.y[i] = y
-        self.size[i] = 0.22 * side
-        self.rise[i] = 0.45 * side * self.rng.uniform(0.8, 1.2)
-
-    def draw_world(self) -> None:
-        if np.isfinite(self.age).any():
-            self.sprites.draw()
 
 
 # ---- the town square ----------------------------------------------------------------------
