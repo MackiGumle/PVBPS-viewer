@@ -1,0 +1,18 @@
+# local environment and build output
+/.venv/
+/build/
+/dist/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+
+# screenshots and scratch output
+*.png
+*.log
+
+# editors
+.vscode/
+.idea/
+*.swp
