@@ -78,11 +78,15 @@ class SnowGlobeWindow(arcade.Window):
         z = self.world_cam.zoom
         return cx + (sx - self.width / 2) / z, cy + (sy - self.height / 2) / z
 
+    def _fit_zoom(self) -> float:
+        return min(self.width, self.height) * 0.92 / WORLD
+
     def reset_view(self) -> None:
         self.world_cam.position = (WORLD / 2, WORLD / 2)
-        self.world_cam.zoom = min(self.width, self.height) * 0.92 / WORLD
+        self.world_cam.zoom = self._fit_zoom()
         self.scene.zoom = self.world_cam.zoom
         self.scene.follow = None
+        self._fitted = True    # the whole town fits the window; kept that way on resize
 
     def start_view(self, zoom: float = 1.0, follow: int | None = None) -> None:
         """Initial zoom (relative to the whole town) and individual to follow."""
@@ -91,6 +95,7 @@ class SnowGlobeWindow(arcade.Window):
         self.scene.zoom = self.world_cam.zoom
         self.scene.follow = follow
         self._start = (zoom, follow)
+        self._fitted = zoom == 1.0
 
     # ---- frame -------------------------------------------------------------------------
     def on_update(self, dt: float) -> None:
@@ -127,8 +132,13 @@ class SnowGlobeWindow(arcade.Window):
     def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
         self.scene.width, self.scene.height = width, height
-        self.world_cam.match_window()
-        self.ui_cam.match_window()
+        self.ui_cam.match_window(position=True)  # screen layers: (0, 0) = bottom-left again
+        self.world_cam.match_window()            # keeps looking at the same spot of the town
+        if self._fitted:                         # an untouched view keeps fitting the window
+            follow = self.scene.follow
+            self.reset_view()
+            self.scene.follow = follow
+        self.scene.zoom = self.world_cam.zoom
 
     @property
     def menu(self):
@@ -155,6 +165,7 @@ class SnowGlobeWindow(arcade.Window):
         cx, cy = self.world_cam.position
         self.world_cam.position = (cx + before[0] - after[0], cy + before[1] - after[1])
         self.scene.zoom = self.world_cam.zoom
+        self._fitted = False
 
     def on_mouse_drag(self, x, y, dx, dy, buttons, modifiers) -> None:
         if self.menu:
@@ -163,6 +174,7 @@ class SnowGlobeWindow(arcade.Window):
         z = self.world_cam.zoom
         self.world_cam.position = (cx - dx / z, cy - dy / z)
         self.scene.follow = None
+        self._fitted = False
         self.on_mouse_motion(x, y, dx, dy)
 
     def on_mouse_press(self, x, y, button, modifiers) -> None:

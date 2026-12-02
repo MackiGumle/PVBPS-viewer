@@ -109,7 +109,9 @@ snowglobe/
   town.py      all houses in ONE instanced draw call (numpy columns -> GPU buffers)
   shaders/     town.vert/.frag: cushion shading, snow caps, district outlines, lit windows
   palette.py   Christmas palette; districts = first depth with >= 4 sizeable directories
-  swarm.py     lights (additive glow sprites), eased flight, garland trails, gold star
+  swarm.py     lights (additive glow over a dark halo), eased flight, garland trails, gold star.
+               Sizes are in "typical houses" of the loaded disk (WORLD / sqrt(files)), so they
+               zoom with the town; clamped to a pixel range (lights 18-90 px, trails 1-6 px)
   visits.py    visit counts -> window lights
   effects.py   night sky, snow bank, snowfall (density by run state), banners
   hud.py       info panel and hover tooltip

@@ -89,6 +89,15 @@ class SnowLayer(Layer):
                 arcade.draw_points(pts.tolist(), (235, 242, 255, 220 if big else 150), 3.5 if big else 2.0)
 
 
+def shorten_middle(text: str, limit: int) -> str:
+    """`text` cut to `limit` characters by replacing its middle with an ellipsis."""
+    if len(text) <= limit:
+        return text
+    keep = limit - 1
+    head = keep // 3
+    return text[:head] + "…" + text[len(text) - (keep - head):]
+
+
 class BannerLayer(Layer):
     """Big centred messages for waiting, stalled and finished runs."""
 
@@ -119,7 +128,9 @@ class BannerLayer(Layer):
         if self.state == State.FINISHED and self.source.run is not None and self.source.last_played is not None:
             best = best_file(self.source.last_played)
             if best is not None:
-                sub = f"the swarm's gift: {self.source.run.layout.path(best)}"
+                # ~9 px per character at 16 pt; keep the file name, shorten the middle
+                fit = max(20, int(self.view.width / 9.5) - 20)
+                sub = f"the swarm's gift: {shorten_middle(self.source.run.layout.path(best), fit)}"
         cx, cy = self.view.width / 2, self.view.height / 2
         arcade.draw_lrbt_rectangle_filled(0, self.view.width, cy - 60, cy + 60, (5, 8, 22, 170))
         # Changing text or font size re-lays out the text; only do it when it actually changes,

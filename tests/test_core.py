@@ -89,6 +89,18 @@ class CoreTests(unittest.TestCase):
         self.assertIsNone(best_file(played[-1]))  # epoch 299: every index is out of range
         src.run.layout.close(), src.run.live.close()
 
+    def test_light_sizes_follow_the_disk_within_limits(self):
+        from snowglobe.swarm import on_screen, typical_house
+        selftest(self.dir, epochs=5)
+        layout, live = mftview.open_current(self.dir)
+        files = int(((layout.flags & mftview.FLAG_IN_LAYOUT) != 0).sum()
+                    - ((layout.flags & mftview.FLAG_IN_LAYOUT & mftview.FLAG_DIR) != 0).sum())
+        self.assertAlmostEqual(typical_house(layout), 1000.0 / files ** 0.5)
+        self.assertEqual(on_screen(2.0, 10.0, 1.0, (18.0, 90.0)), 20.0)   # in range: proportional
+        self.assertEqual(on_screen(2.0, 0.5, 1.0, (18.0, 90.0)), 18.0)    # huge disk: minimum
+        self.assertEqual(on_screen(2.0, 50.0, 4.0, (18.0, 90.0)), 90.0)   # zoomed in: maximum
+        layout.close(), live.close()
+
     def test_switches_to_a_new_run(self):
         src = RunSource(self.dir, poll_every=0.5)
         first = selftest(self.dir, epochs=5)
