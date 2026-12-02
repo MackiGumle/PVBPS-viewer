@@ -210,9 +210,14 @@ class Router:
         self.parent = np.asarray(layout.parent, dtype=np.int64).tolist()
         self.depth = np.asarray(layout.depth, dtype=np.int64).tolist()
         self.n = len(self.parent)
+        flags = np.asarray(layout.flags)
+        # Only real houses are routed: the run may report any index (the selftest does), and
+        # unused slots, folders or the root have no street to walk up.
+        house = ((flags & mftview.FLAG_IN_LAYOUT) != 0) & ((flags & mftview.FLAG_DIR) == 0)             & (np.asarray(layout.parent, dtype=np.int64) != mftview.NONE)
+        self.house = house.tolist()
 
     def _valid(self, f) -> bool:
-        return f is not None and 0 <= f < self.n
+        return f is not None and 0 <= f < self.n and self.house[f]
 
     def common(self, a: int, b: int) -> int:
         """The lowest folder containing both records."""

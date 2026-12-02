@@ -81,8 +81,13 @@ class RoadTests(unittest.TestCase):
         steps = np.diff(path, axis=0)
         self.assertTrue(np.all((steps[:, 0] == 0) | (steps[:, 1] == 0)), path)   # only along streets
         self.assertGreaterEqual(len(path), 5)   # out of the house, out of the folder, across, in, in
-        # unknown files: straight line
-        self.assertEqual(len(self.city.router.route(ax, ay, None, bx, by, b)), 2)
+        # unknown files, folders, the root, unused slots, out of range: a straight line
+        root = int(self.layout.root)
+        for odd in (None, root, int(self.dirs[0]), int(self.layout.n) - 1, int(self.layout.n) + 5):
+            if odd in self.files.tolist():
+                continue
+            self.assertEqual(len(self.city.router.route(ax, ay, odd, bx, by, b)), 2, odd)
+            self.assertEqual(len(self.city.router.route(ax, ay, a, bx, by, odd)), 2, odd)
 
     def test_a_light_finishes_its_route_before_the_next(self):
         d = Drive(0.0, 0.0)
