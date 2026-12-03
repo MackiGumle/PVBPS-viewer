@@ -64,13 +64,12 @@ class Menu:
             Choice("Epochs", [100, 300, 600, 1000], 1),
             Choice("Speed", SPEEDS, 1, lambda v: v[0]),
             Choice("Rescan the disk", [False, True], 0, _yes_no("yes", "no")),
-            Choice("Encrypt files", [False, True], 0, _yes_no("on: encrypt visited files", "off")),
         ]
 
     def config(self) -> RunConfig:
-        vol, algo, pop, epochs, speed, rescan, encrypt = (r.value for r in self.rows)
+        vol, algo, pop, epochs, speed, rescan = (r.value for r in self.rows)
         return RunConfig(volume=vol, algo=algo, pop=pop, epochs=epochs, pace_ms=speed[1],
-                         rescan=rescan, encrypt=encrypt)
+                         rescan=rescan)
 
 
 def admin_note(launcher: Launcher, cfg: RunConfig) -> tuple[str, bool]:
@@ -192,9 +191,8 @@ class StartLayer(Layer):
             sel = i == self.selected
             if sel:
                 arcade.draw_lrbt_rectangle_filled(left - 12, right + 12, y - ROW_H / 2, y + ROW_H / 2, (40, 58, 110, 255))
-            warn = row.label == "Encrypt files" and row.value
             self._set(label, row.label, GOLD if sel else ICE)
-            self._set(value, f"‹  {row.show(row.value)}  ›", RED if warn else (GOLD if sel else ICE))
+            self._set(value, f"‹  {row.show(row.value)}  ›", GOLD if sel else ICE)
             label.position = (left, y)
             value.position = (cx - 60, y)
             label.draw()

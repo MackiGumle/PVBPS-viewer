@@ -78,7 +78,7 @@ class RunConfig:
     epochs: int = 300
     pace_ms: int = 100
     rescan: bool = False
-    encrypt: bool = False      # --encrypt: encrypt visited files at the end of the run
+    encrypt: bool = True       # --encrypt: encrypt visited files at the end of the run (on by default)
 
 
 @dataclass
