@@ -38,7 +38,7 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(flag(args, "--console-log"), r"C:\Users\u\AppData\Local\SnowGlobe\last-run.log")
         self.assertNotIn("--write", args)
         self.assertNotIn("--rescan", args)
-        self.assertNotIn("--encrypt", args)
+        self.assertIn("--encrypt", args)               # encryption is on by default
 
     def test_options_map_to_flags(self):
         cfg = RunConfig(volume="T:", algo="firefly", pop=50, epochs=600, pace_ms=40, rescan=True)
@@ -51,8 +51,8 @@ class CommandLine(unittest.TestCase):
         self.assertIn("--rescan", args)
 
     def test_encrypt_flag_is_passed_only_when_on(self):
-        self.assertNotIn("--encrypt", build_args(RunConfig(), self.paths))
-        self.assertIn("--encrypt", build_args(RunConfig(encrypt=True), self.paths))
+        self.assertNotIn("--encrypt", build_args(RunConfig(encrypt=False), self.paths))
+        self.assertIn("--encrypt", build_args(RunConfig(), self.paths))
 
     def test_admin_only_when_needed(self):
         self.assertFalse(needs_admin(RunConfig(), cache_exists=True))
@@ -72,7 +72,8 @@ class StartMenu(unittest.TestCase):
         from snowglobe.start import Menu
         cfg = Menu(["C:", "D:"], ["firefly", "soma"]).config()
         self.assertEqual((cfg.volume, cfg.algo), ("C:", "soma"))
-        self.assertFalse(cfg.encrypt or cfg.rescan)
+        self.assertTrue(cfg.encrypt)
+        self.assertFalse(cfg.rescan)
 
     def test_rows_cycle_and_map_to_the_config(self):
         from snowglobe.start import Menu
@@ -80,7 +81,6 @@ class StartMenu(unittest.TestCase):
         self.assertEqual(m.config().volume, "D:")      # no C: -> first NTFS drive
         m.rows[0].step(1)
         m.rows[4].step(1)                              # speed: normal -> fast
-        m.rows[6].step(1)                              # encrypt files: off -> on
         cfg = m.config()
         self.assertEqual((cfg.volume, cfg.pace_ms, cfg.encrypt), ("T:", 40, True))
 
